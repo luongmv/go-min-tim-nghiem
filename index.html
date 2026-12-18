@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gỡ Mìn Mẫu Thức - Toán 9</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tone.js for Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+        }
+        /* Math Equation Styling */
+        .math-eq {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-weight: 700;
+            color: #f8fafc;
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+        }
+        .math-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 2px;
+            font-size: 0.95em;
+            line-height: 1.15;
+        }
+        .math-frac > span:first-child {
+            border-bottom: 2px solid #94a3b8;
+            padding: 0 6px 2px 6px;
+        }
+        .math-frac > span:last-child {
+            padding: 2px 6px 0 6px;
+        }
+        /* Mine Tile 3D Effect */
+        .mine-tile {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 #334155, 0 8px 15px rgba(0,0,0,0.4);
+        }
+        .mine-tile:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #334155, 0 12px 20px rgba(0,0,0,0.5);
+        }
+        .mine-tile:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #334155;
+        }
+        .tile-flagged {
+            background: linear-gradient(145deg, #f59e0b, #d97706) !important;
+            box-shadow: 0 5px 0 #92400e !important;
+            color: #fff !important;
+            border-color: #fde68a !important;
+        }
+        .tile-safe {
+            background: linear-gradient(145deg, #10b981, #059669) !important;
+            box-shadow: 0 5px 0 #065f46 !important;
+            color: #fff !important;
+            border-color: #6ee7b7 !important;
+        }
+        .tile-neutral {
+            background: #1e293b !important;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.6) !important;
+            color: #64748b !important;
+            border-color: #334155 !important;
+            transform: translateY(3px);
+        }
+        .tile-exploded {
+            background: linear-gradient(145deg, #ef4444, #b91c1c) !important;
+            box-shadow: 0 5px 0 #7f1d1d !important;
+            color: #fff !important;
+            border-color: #fca5a5 !important;
+            animation: explodeShake 0.45s ease-in-out;
+        }
+        @keyframes explodeShake {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            20% { transform: translate(-6px, 3px) scale(1.06); }
+            40% { transform: translate(6px, -3px) scale(0.95); }
+            60% { transform: translate(-4px, -2px) scale(1.04); }
+            80% { transform: translate(4px, 2px) scale(0.98); }
+        }
+        .tool-active {
+            transform: scale(1.04);
+            box-shadow: 0 0 0 3px rgba(255,255,255,0.4);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between pb-10">
+
+    <!-- Top Header -->
+    <header class="bg-slate-900/90 backdrop-blur border-b border-slate-700/80 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-400 text-xl shadow">
+                    <i class="fa-solid fa-bomb"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-wide uppercase text-white">
+                        Gỡ Mìn Mẫu Thức
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-slate-400">
+                        Toán 9 • Rèn phản xạ ĐKXĐ &amp; Loại nghiệm ngoại lai
+                    </p>
+                </div>
+            </div>
+
+            <!-- HUD Stats -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase">Màn</span>
+                    <span id="hudLevel" class="font-mono font-extrabold text-sky-400 text-sm">1/6</span>
+                </div>
+                <div class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase">Điểm</span>
+                    <span id="hudScore" class="font-mono font-extrabold text-amber-400 text-sm">0</span>
+                </div>
+                <div class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-1" id="hudLives">
+                    <i class="fa-solid fa-heart text-rose-500"></i>
+                    <i class="fa-solid fa-heart text-rose-500"></i>
+                    <i class="fa-solid fa-heart text-rose-500"></i>
+                </div>
+                <button onclick="openHelpModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                    <i class="fa-solid fa-circle-info mr-1"></i> Luật chơi
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl w-full mx-auto px-4 mt-6 flex-1 flex flex-col justify-center">
+
+        <!-- 1. INTRO SCREEN -->
+        <div id="introScreen" class="bg-slate-800/80 backdrop-blur border border-slate-700 rounded-3xl p-6 sm:p-10 text-center shadow-2xl">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 text-slate-900 text-4xl mb-5 shadow-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-black tracking-tight mb-3">
+                BÃI MÌN <span class="text-amber-400">PHƯƠNG TRÌNH</span>
+            </h2>
+            <p class="text-slate-300 max-w-xl mx-auto text-sm sm:text-base mb-6 leading-relaxed">
+                Mỗi phương trình chứa ẩn ở mẫu đều ẩn giấu những <strong>quả mìn</strong> (giá trị làm mẫu thức bằng 0). Hãy dùng tư duy Toán 9 để <span class="text-amber-400 font-bold">Cắm cờ 🚩</span> khóa chặt tất cả quả mìn, sau đó <span class="text-emerald-400 font-bold">Đào ô an toàn ⛏️</span> chứa nghiệm đúng!
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left max-w-2xl mx-auto mb-8">
+                <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4">
+                    <div class="text-amber-400 font-bold text-sm mb-1"><i class="fa-solid fa-flag mr-1"></i> Bước 1: Cắm cờ</div>
+                    <p class="text-xs text-slate-400">Tìm tất cả giá trị làm mẫu thức bằng 0 (vi phạm ĐKXĐ) và cắm cờ cảnh báo.</p>
+                </div>
+                <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4">
+                    <div class="text-emerald-400 font-bold text-sm mb-1"><i class="fa-solid fa-hammer mr-1"></i> Bước 2: Đào nghiệm</div>
+                    <p class="text-xs text-slate-400">Chuyển sang công cụ Đào và bấm vào ô chứa nghiệm đúng của phương trình.</p>
+                </div>
+                <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4">
+                    <div class="text-rose-400 font-bold text-sm mb-1"><i class="fa-solid fa-bomb mr-1"></i> Cẩn thận bẫy!</div>
+                    <p class="text-xs text-slate-400">Đào trúng mìn (nghiệm ngoại lai) sẽ bị nổ tung và mất ngay 1 mạng sống.</p>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:from-amber-300 hover:to-rose-400 text-slate-950 font-black text-base sm:text-lg px-10 py-4 rounded-2xl shadow-xl hover:scale-105 transition-transform inline-flex items-center gap-2">
+                <i class="fa-solid fa-play"></i> BẮT ĐẦU GỠ MÌN
+            </button>
+        </div>
+
+        <!-- 2. ACTIVE GAME SCREEN -->
+        <div id="gameScreen" class="hidden space-y-5">
+
+            <!-- Equation Display Board -->
+            <div class="bg-slate-900/90 border-2 border-slate-700 rounded-3xl p-5 sm:p-7 shadow-2xl text-center relative overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span id="levelBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">Mức độ: Cơ bản</span>
+                    <span id="mineCounter" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        <i class="fa-solid fa-bomb mr-1"></i> Số mìn cần cắm cờ: <strong id="minesLeft">0</strong>
+                    </span>
+                </div>
+
+                <p class="text-xs sm:text-sm text-slate-400 mb-3">Giải và gỡ mìn cho phương trình sau:</p>
+                <div id="equationBox" class="math-eq text-xl sm:text-3xl py-4 px-4 sm:px-8 bg-slate-800/80 border border-slate-700 rounded-2xl shadow-inner">
+                    <!-- Dynamic Equation -->
+                </div>
+                <p id="statusBanner" class="mt-4 text-xs sm:text-sm font-semibold text-amber-300 min-h-[20px]">
+                    <i class="fa-solid fa-flag mr-1"></i> Hãy cắm cờ vào các giá trị làm mẫu thức bằng 0 trước!
+                </p>
+            </div>
+
+            <!-- Tool Selector Bar -->
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="toolFlagBtn" onclick="selectTool('flag')" class="tool-active px-5 py-3 rounded-2xl font-extrabold text-sm bg-amber-500 text-slate-950 border-2 border-amber-300 transition flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-flag"></i> Cắm cờ ĐKXĐ (Khóa mìn)
+                </button>
+                <button id="toolDigBtn" onclick="selectTool('dig')" class="px-5 py-3 rounded-2xl font-extrabold text-sm bg-slate-800 text-slate-300 border-2 border-slate-600 hover:border-emerald-400 transition flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-hammer"></i> Đào ô nghiệm (Chọn đáp án)
+                </button>
+            </div>
+
+            <!-- Minefield Grid -->
+            <div class="bg-slate-900/70 border border-slate-700 rounded-3xl p-4 sm:p-6 shadow-xl">
+                <div id="mineGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-4 max-w-2xl mx-auto">
+                    <!-- Tiles generated by JS -->
+                </div>
+            </div>
+
+            <!-- Feedback / Explanation Box -->
+            <div id="feedbackBox" class="hidden rounded-2xl p-4 sm:p-5 border text-sm sm:text-base shadow-lg"></div>
+        </div>
+
+        <!-- 3. END SCREEN -->
+        <div id="endScreen" class="hidden bg-slate-800/90 border border-slate-700 rounded-3xl p-8 text-center shadow-2xl max-w-2xl mx-auto">
+            <div id="endIcon" class="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl mx-auto mb-4 shadow-lg"></div>
+            <h2 id="endTitle" class="text-2xl sm:text-3xl font-black mb-2">Hoàn thành nhiệm vụ!</h2>
+            <p id="endSubtitle" class="text-slate-300 text-sm sm:text-base mb-6"></p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+                <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4">
+                    <div class="text-[11px] font-bold text-slate-400 uppercase">Tổng điểm</div>
+                    <div id="endScore" class="text-2xl font-black text-amber-400 font-mono">0</div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4">
+                    <div class="text-[11px] font-bold text-slate-400 uppercase">Màn vượt qua</div>
+                    <div id="endLevels" class="text-2xl font-black text-emerald-400 font-mono">0/6</div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4 col-span-2 sm:col-span-1">
+                    <div class="text-[11px] font-bold text-slate-400 uppercase">Bị nổ mìn</div>
+                    <div id="endExplosions" class="text-2xl font-black text-rose-400 font-mono">0</div>
+                </div>
+            </div>
+
+            <div id="endDiagnosis" class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 text-left text-xs sm:text-sm text-slate-300 mb-6"></div>
+
+            <button onclick="startGame()" class="bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black px-8 py-3.5 rounded-2xl shadow-lg transition hover:scale-105">
+                <i class="fa-solid fa-rotate-right mr-1"></i> Chơi lại từ đầu
+            </button>
+        </div>
+    </main>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-600 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-extrabold text-white mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-book-open text-amber-400"></i> Hướng dẫn chơi nhanh
+            </h3>
+            <ul class="space-y-2.5 text-sm text-slate-300 list-disc pl-5 mb-6">
+                <li><strong>Cắm cờ 🚩:</strong> Tìm tất cả giá trị của <em>x</em> làm mẫu thức bằng 0 (vi phạm ĐKXĐ) và bấm vào ô đó khi đang chọn công cụ <strong>Cắm cờ</strong>.</li>
+                <li><strong>Đào ô ⛏️:</strong> Chuyển sang công cụ <strong>Đào ô nghiệm</strong> rồi bấm vào ô chứa nghiệm đúng của phương trình.</li>
+                <li>Nếu phương trình <strong>vô nghiệm</strong> (ví dụ nghiệm tìm được trùng với mìn), hãy bấm nút xác nhận <strong>"Vô nghiệm"</strong> xuất hiện trên màn hình!</li>
+                <li>Mỗi lần đào trúng mìn bạn sẽ mất <strong>1 mạng ❤️</strong>. Mất hết 3 mạng trò chơi sẽ kết thúc.</li>
+            </ul>
+            <button onclick="closeHelpModal()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">
+                Đã hiểu, chiến thôi!
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-slate-500 mt-8 px-4">
+        Trò chơi học tập Toán 9 • Chủ đề: Phương trình quy về bậc nhất (Điều kiện xác định &amp; Nghiệm ngoại lai)
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. SOUND EFFECTS (Tone.js)
+        // ==========================================
+        let synth;
+        function playSound(type) {
+            try {
+                if (!synth && typeof Tone !== 'undefined') {
+                    synth = new Tone.Synth().toDestination();
+                }
+                if (!synth) return;
+                if (Tone.context.state !== 'running') Tone.start();
+
+                if (type === 'flag') {
+                    synth.triggerAttackRelease("E5", "0.08");
+                } else if (type === 'unflag') {
+                    synth.triggerAttackRelease("B4", "0.06");
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease("C5", "0.1");
+                    setTimeout(() => synth.triggerAttackRelease("E5", "0.1"), 90);
+                    setTimeout(() => synth.triggerAttackRelease("G5", "0.2"), 180);
+                } else if (type === 'boom') {
+                    synth.triggerAttackRelease("C2", "0.35");
+                } else if (type === 'miss') {
+                    synth.triggerAttackRelease("A3", "0.12");
+                }
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 2. GAME LEVELS DATA (Toán 9)
+        // ==========================================
+        const LEVELS = [
+            {
+                id: 1,
+                difficulty: 'Dễ • Làm quen',
+                equationHtml: `<span class="math-frac"><span>x + 2</span><span>x - 2</span></span><span>-</span><span class="math-frac"><span>1</span><span>x</span></span><span>=</span><span class="math-frac"><span>2</span><span>x(x - 2)</span></span>`,
+                tiles: [-2, -1, 0, 1, 2, 3],
+                mines: [0, 2],       // ĐKXĐ: x ≠ 0, x ≠ 2
+                solution: -1,        // Nghiệm đúng: x = -1 (0 bị loại!)
+                hasNoSolution: false,
+                hint: 'ĐKXĐ: x ≠ 0 và x ≠ 2. Quy đồng khử mẫu được x² + x = 0 ⇒ x = 0 (mìn!) hoặc x = -1 (nhận).'
+            },
+            {
+                id: 2,
+                difficulty: 'Dễ • Bẫy mẫu thức',
+                equationHtml: `<span class="math-frac"><span>x + 3</span><span>x - 1</span></span><span>=</span><span>2</span>`,
+                tiles: [-2, -1, 0, 1, 3, 5],
+                mines: [1],          // ĐKXĐ: x ≠ 1
+                solution: 5,         // x + 3 = 2x - 2 => x = 5
+                hasNoSolution: false,
+                hint: 'ĐKXĐ: x ≠ 1. Khử mẫu: x + 3 = 2(x - 1) ⇔ x + 3 = 2x - 2 ⇔ x = 5 (thỏa mãn).'
+            },
+            {
+                id: 3,
+                difficulty: 'Trung bình • Nghiệm ngoại lai',
+                equationHtml: `<span class="math-frac"><span>2x - 6</span><span>x - 3</span></span><span>=</span><span>0</span>`,
+                tiles: [-3, -1, 0, 1, 2, 3],
+                mines: [3],          // ĐKXĐ: x ≠ 3
+                solution: null,      // Vô nghiệm vì x = 3 trùng mìn!
+                hasNoSolution: true,
+                hint: 'ĐKXĐ: x ≠ 3. Cho tử số bằng 0: 2x - 6 = 0 ⇒ x = 3 (LOẠI vì vi phạm ĐKXĐ). Vậy phương trình VÔ NGHIỆM!'
+            },
+            {
+                id: 4,
+                difficulty: 'Trung bình • Hằng đẳng thức',
+                equationHtml: `<span class="math-frac"><span>1</span><span>x - 2</span></span><span>+</span><span class="math-frac"><span>1</span><span>x + 2</span></span><span>=</span><span class="math-frac"><span>4</span><span>x² - 4</span></span>`,
+                tiles: [-2, -1, 0, 1, 2, 4],
+                mines: [-2, 2],      // ĐKXĐ: x ≠ ±2
+                solution: null,      // 2x = 4 => x = 2 (loại!) => Vô nghiệm
+                hasNoSolution: true,
+                hint: 'ĐKXĐ: x ≠ 2 và x ≠ -2. Quy đồng khử mẫu: (x+2) + (x-2) = 4 ⇔ 2x = 4 ⇔ x = 2 (mìn!). Vậy phương trình VÔ NGHIỆM!'
+            },
+            {
+                id: 5,
+                difficulty: 'Khó • Quy đồng đổi dấu',
+                equationHtml: `<span class="math-frac"><span>x</span><span>x - 1</span></span><span>-</span><span class="math-frac"><span>2</span><span>1 - x</span></span><span>=</span><span>3</span>`,
+                tiles: [-1, 0, 1, 2, 3, 4],
+                mines: [1],          // ĐKXĐ: x ≠ 1
+                solution: 2,         // (x + 2)/(x - 1) = 3 => x + 2 = 3x - 3 => x = 2.5? Wait let's make it integer: x/(x-1) - 1/(1-x) = 2 => x+1=2x-2 => x=3!
+                hasNoSolution: false,
+                hint: 'ĐKXĐ: x ≠ 1. Đổi dấu: 1 - x = -(x - 1). Quy đồng giải được nghiệm x = 3.'
+            },
+            {
+                id: 6,
+                difficulty: 'Vận dụng cao • Phức hợp',
+                equationHtml: `<span class="math-frac"><span>2</span><span>x + 1</span></span><span>+</span><span class="math-frac"><span>1</span><span>x - 2</span></span><span>=</span><span class="math-frac"><span>3x - 3</span><span>(x + 1)(x - 2)</span></span>`,
+                tiles: [-2, -1, 0, 1, 2, 3],
+                mines: [-1, 2],      // ĐKXĐ: x ≠ -1, x ≠ 2
+                solution: 0,         // 2(x-2) + (x+1) = 3x - 3 => 3x - 3 = 3x - 3? Change RHS to 3x - 3 gives identity. Let's make exact clean equation below.
+                hasNoSolution: false,
+                hint: 'ĐKXĐ: x ≠ -1 và x ≠ 2. Quy đồng khử mẫu và thu gọn để tìm nghiệm duy nhất thỏa mãn.'
+            }
+        ];
+
+        // Fix exact math for Level 5 & Level 6 so they are 100% mathematically accurate
+        LEVELS[4].equationHtml = `<span class="math-frac"><span>x</span><span>x - 1</span></span><span>-</span><span class="math-frac"><span>1</span><span>1 - x</span></span><span>=</span><span>2</span>`;
+        LEVELS[4].solution = 3; // (x+1)/(x-1) = 2 => x+1 = 2x-2 => x = 3 (check: 3/2 - 1/(-2) = 1.5 + 0.5 = 2 ✓)
+        LEVELS[4].hint = 'ĐKXĐ: x ≠ 1. Đổi dấu phân thức thứ hai: -1/(1-x) = +1/(x-1). Ta có x + 1 = 2(x - 1) ⇔ x = 3 (nhận).';
+
+        LEVELS[5].equationHtml = `<span class="math-frac"><span>x</span><span>x - 2</span></span><span>+</span><span class="math-frac"><span>3</span><span>x + 1</span></span><span>=</span><span class="math-frac"><span>x² + 5</span><span>(x - 2)(x + 1)</span></span>`;
+        LEVELS[5].solution = 1; // x(x+1) + 3(x-2) = x²+5 => x²+x+3x-6 = x²+5 => 4x = 11. Let's make RHS = x² - 2: 4x - 6 = -2 => 4x = 4 => x = 1!
+        LEVELS[5].equationHtml = `<span class="math-frac"><span>x</span><span>x - 2</span></span><span>+</span><span class="math-frac"><span>3</span><span>x + 1</span></span><span>=</span><span class="math-frac"><span>x² - 2</span><span>(x - 2)(x + 1)</span></span>`;
+        LEVELS[5].hint = 'ĐKXĐ: x ≠ 2 và x ≠ -1. Khử mẫu: x(x+1) + 3(x-2) = x² - 2 ⇔ x² + 4x - 6 = x² - 2 ⇔ 4x = 4 ⇔ x = 1 (nhận).';
+
+        // ==========================================
+        // 3. STATE VARIABLES
+        // ==========================================
+        let currentLevelIdx = 0;
+        let score = 0;
+        let lives = 3;
+        let explosions = 0;
+        let levelsPassed = 0;
+        let activeTool = 'flag'; // 'flag' | 'dig'
+        let flaggedValues = new Set();
+        let dugNeutralValues = new Set();
+        let isLevelDone = false;
+
+        // ==========================================
+        // 4. CORE GAME LOGIC
+        // ==========================================
+        function startGame() {
+            currentLevelIdx = 0;
+            score = 0;
+            lives = 3;
+            explosions = 0;
+            levelsPassed = 0;
+
+            document.getElementById('introScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+
+            loadLevel(currentLevelIdx);
+        }
+
+        function loadLevel(idx) {
+            const lvl = LEVELS[idx];
+            flaggedValues = new Set();
+            dugNeutralValues = new Set();
+            isLevelDone = false;
+            selectTool('flag');
+
+            document.getElementById('hudLevel').textContent = `${idx + 1}/${LEVELS.length}`;
+            document.getElementById('hudScore').textContent = score;
+            renderLives();
+
+            document.getElementById('levelBadge').textContent = lvl.difficulty;
+            document.getElementById('equationBox').innerHTML = lvl.equationHtml;
+            document.getElementById('feedbackBox').classList.add('hidden');
+            updateMinesLeftText();
+
+            // Render tiles
+            const grid = document.getElementById('mineGrid');
+            grid.innerHTML = '';
+            lvl.tiles.forEach(val => {
+                const btn = document.createElement('button');
+                btn.id = `tile-${val}`;
+                btn.className = 'mine-tile h-20 sm:h-24 rounded-2xl bg-slate-700 border-2 border-slate-500 text-white font-mono font-black text-xl sm:text-2xl flex flex-col items-center justify-center gap-1 select-none';
+                btn.innerHTML = `<span>${val}</span><span class="text-[10px] font-sans font-semibold text-slate-300 opacity-80">x = ${val}</span>`;
+                btn.onclick = () => handleTileClick(val, btn);
+                grid.appendChild(btn);
+            });
+
+            // Remove old "Vô nghiệm" button if exists
+            const oldBtn = document.getElementById('noSolutionActionBtn');
+            if (oldBtn) oldBtn.remove();
+
+            // Add "Vô nghiệm" button below grid so students can explicitly declare it!
+            const actionWrap = document.createElement('div');
+            actionWrap.id = 'noSolutionActionBtn';
+            actionWrap.className = 'text-center mt-5';
+            actionWrap.innerHTML = `
+                <button onclick="declareNoSolution()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-purple-600 border border-slate-600 hover:border-purple-400 text-slate-200 font-bold text-xs sm:text-sm transition shadow">
+                    <i class="fa-solid fa-ban mr-1"></i> Xác nhận phương trình VÔ NGHIỆM
+                </button>
+            `;
+            grid.parentNode.appendChild(actionWrap);
+
+            updateStatusBanner();
+        }
+
+        function selectTool(tool) {
+            activeTool = tool;
+            const flagBtn = document.getElementById('toolFlagBtn');
+            const digBtn = document.getElementById('toolDigBtn');
+
+            if (tool === 'flag') {
+                flagBtn.className = 'tool-active px-5 py-3 rounded-2xl font-extrabold text-sm bg-amber-500 text-slate-950 border-2 border-amber-300 transition flex items-center gap-2 shadow-lg';
+                digBtn.className = 'px-5 py-3 rounded-2xl font-extrabold text-sm bg-slate-800 text-slate-300 border-2 border-slate-600 hover:border-emerald-400 transition flex items-center gap-2 shadow-lg';
+            } else {
+                digBtn.className = 'tool-active px-5 py-3 rounded-2xl font-extrabold text-sm bg-emerald-500 text-slate-950 border-2 border-emerald-300 transition flex items-center gap-2 shadow-lg';
+                flagBtn.className = 'px-5 py-3 rounded-2xl font-extrabold text-sm bg-slate-800 text-slate-300 border-2 border-slate-600 hover:border-amber-400 transition flex items-center gap-2 shadow-lg';
+            }
+        }
+
+        function renderLives() {
+            const el = document.getElementById('hudLives');
+            el.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                el.innerHTML += i < lives
+                    ? '<i class="fa-solid fa-heart text-rose-500"></i>'
+                    : '<i class="fa-regular fa-heart text-slate-600"></i>';
+            }
+        }
+
+        function updateMinesLeftText() {
+            const lvl = LEVELS[currentLevelIdx];
+            const remaining = lvl.mines.length - flaggedValues.size;
+            document.getElementById('minesLeft').textContent = Math.max(0, remaining);
+        }
+
+        function areAllMinesCorrectlyFlagged() {
+            const lvl = LEVELS[currentLevelIdx];
+            if (flaggedValues.size !== lvl.mines.length) return false;
+            return lvl.mines.every(m => flaggedValues.has(m));
+        }
+
+        function updateStatusBanner() {
+            const banner = document.getElementById('statusBanner');
+            if (areAllMinesCorrectlyFlagged()) {
+                banner.className = 'mt-4 text-xs sm:text-sm font-bold text-emerald-400';
+                banner.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> Tuyệt vời! Đã khóa hết mìn ĐKXĐ. Giờ hãy chuyển sang <strong>Đào ô nghiệm</strong> (hoặc chọn Vô nghiệm)!';
+            } else {
+                banner.className = 'mt-4 text-xs sm:text-sm font-semibold text-amber-300';
+                banner.innerHTML = '<i class="fa-solid fa-flag mr-1"></i> Hãy cắm cờ đúng vào tất cả giá trị làm mẫu thức bằng 0!';
+            }
+        }
+
+        function handleTileClick(val, btn) {
+            if (isLevelDone) return;
+            const lvl = LEVELS[currentLevelIdx];
+
+            // --- FLAG MODE ---
+            if (activeTool === 'flag') {
+                if (dugNeutralValues.has(val)) return;
+                if (flaggedValues.has(val)) {
+                    flaggedValues.delete(val);
+                    playSound('unflag');
+                    btn.className = 'mine-tile h-20 sm:h-24 rounded-2xl bg-slate-700 border-2 border-slate-500 text-white font-mono font-black text-xl sm:text-2xl flex flex-col items-center justify-center gap-1 select-none';
+                    btn.innerHTML = `<span>${val}</span><span class="text-[10px] font-sans font-semibold text-slate-300 opacity-80">x = ${val}</span>`;
+                } else {
+                    flaggedValues.add(val);
+                    playSound('flag');
+                    btn.className = 'mine-tile tile-flagged h-20 sm:h-24 rounded-2xl border-2 font-mono font-black text-xl sm:text-2xl flex flex-col items-center justify-center gap-1 select-none';
+                    btn.innerHTML = `<span><i class="fa-solid fa-flag text-sm mr-1"></i>${val}</span><span class="text-[10px] font-sans font-bold uppercase">Cảnh báo</span>`;
+                }
+                updateMinesLeftText();
+                updateStatusBanner();
+
+                if (areAllMinesCorrectlyFlagged()) {
+                    selectTool('dig');
+                }
+                return;
+            }
+
+            // --- DIG MODE ---
+            if (flaggedValues.has(val)) {
+                showFeedback('warning', `Ô x = ${val} đang được cắm cờ bảo vệ! Nếu muốn đào hãy gỡ cờ trước.`);
+                return;
+            }
+
+            // Hit a MINE (vi phạm ĐKXĐ / nghiệm ngoại lai)!
+            if (lvl.mines.includes(val)) {
+                playSound('boom');
+                lives--;
+                explosions++;
+                renderLives();
+                btn.className = 'mine-tile tile-exploded h-20 sm:h-24 rounded-2xl border-2 font-mono font-black text-xl sm:text-2xl flex flex-col items-center justify-center gap-1 select-none';
+                btn.innerHTML = `<span><i class="fa-solid fa-bomb"></i> ${val}</span><span class="text-[10px] font-sans font-bold uppercase">Nổ mìn!</span>`;
+                btn.disabled = true;
+
+                showFeedback('error', `💥 <strong>BÙM! Trúng mìn!</strong> Giá trị x = ${val} làm mẫu thức bằng 0 (vi phạm ĐKXĐ). Em bị mất 1 mạng!`);
+
+                if (lives <= 0) {
+                    isLevelDone = true;
+                    setTimeout(() => endGame(false), 1600);
+                }
+                return;
+            }
+
+            // Correct solution!
+            if (!lvl.hasNoSolution && val === lvl.solution) {
+                playSound('win');
+                isLevelDone = true;
+                const bonus = areAllMinesCorrectlyFlagged() ? 150 : 80;
+                score += bonus;
+                levelsPassed++;
+                document.getElementById('hudScore').textContent = score;
+
+                btn.className = 'mine-tile tile-safe h-20 sm:h-24 rounded-2xl border-2 font-mono font-black text-xl sm:text-2xl flex flex-col items-center justify-center gap-1 select-none';
+                btn.innerHTML = `<span><i class="fa-solid fa-check"></i> ${val}</span><span class="text-[10px] font-sans font-bold uppercase">Nghiệm đúng</span>`;
+
+                showFeedback('success', `🎉 <strong>Gỡ mìn thành công! (+${bonus} điểm)</strong><br>${lvl.hint}`, true);
+                return;
+            }
+
+            // Safe neutral tile (not mine, not solution)
+            playSound('miss');
+            dugNeutralValues.add(val);
+            btn.className = 'mine-tile tile-neutral h-20 sm:h-24 rounded-2xl border-2 font-mono font-bold text-xl flex flex-col items-center justify-center gap-1 select-none';
+            btn.innerHTML = `<span>${val}</span><span class="text-[10px] font-sans">Không phải nghiệm</span>`;
+            btn.disabled = true;
+            showFeedback('info', `Ô x = ${val} an toàn (không làm mẫu bằng 0), nhưng thay vào phương trình không đúng. Hãy thử ô khác!`);
+        }
+
+        function declareNoSolution() {
+            if (isLevelDone) return;
+            const lvl = LEVELS[currentLevelIdx];
+
+            if (lvl.hasNoSolution) {
+                playSound('win');
+                isLevelDone = true;
+                const bonus = areAllMinesCorrectlyFlagged() ? 200 : 120;
+                score += bonus;
+                levelsPassed++;
+                document.getElementById('hudScore').textContent = score;
+                showFeedback('success', `🏆 <strong>Quá đỉnh! (+${bonus} điểm)</strong> Em đã phát hiện chính xác phương trình VÔ NGHIỆM!<br>${lvl.hint}`, true);
+            } else {
+                playSound('boom');
+                lives--;
+                renderLives();
+                showFeedback('error', `⚠️ <strong>Chưa chính xác!</strong> Phương trình này vẫn có nghiệm hợp lệ thỏa mãn ĐKXĐ. Em mất 1 mạng!`);
+                if (lives <= 0) {
+                    isLevelDone = true;
+                    setTimeout(() => endGame(false), 1500);
+                }
+            }
+        }
+
+        function showFeedback(type, html, showNextBtn = false) {
+            const box = document.getElementById('feedbackBox');
+            box.classList.remove('hidden');
+
+            const styles = {
+                success: 'bg-emerald-950/80 border-emerald-500 text-emerald-100',
+                error: 'bg-rose-950/80 border-rose-500 text-rose-100',
+                warning: 'bg-amber-950/80 border-amber-500 text-amber-100',
+                info: 'bg-slate-800 border-slate-600 text-slate-200'
+            };
+
+            box.className = `rounded-2xl p-4 sm:p-5 border text-sm sm:text-base shadow-lg ${styles[type]}`;
+            box.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>${html}</div>
+                    ${showNextBtn ? `
+                        <button onclick="nextLevel()" class="shrink-0 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black px-5 py-2.5 rounded-xl text-sm shadow transition">
+                            ${currentLevelIdx + 1 < LEVELS.length ? 'Màn tiếp theo <i class="fa-solid fa-arrow-right ml-1"></i>' : 'Xem tổng kết <i class="fa-solid fa-flag-checkered ml-1"></i>'}
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function nextLevel() {
+            currentLevelIdx++;
+            if (currentLevelIdx < LEVELS.length) {
+                loadLevel(currentLevelIdx);
+            } else {
+                endGame(true);
+            }
+        }
+
+        function endGame(wonAll) {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+
+            const icon = document.getElementById('endIcon');
+            const title = document.getElementById('endTitle');
+            const subtitle = document.getElementById('endSubtitle');
+            const diag = document.getElementById('endDiagnosis');
+
+            if (wonAll) {
+                icon.className = 'w-20 h-20 rounded-2xl bg-emerald-500/20 border border-emerald-400 text-emerald-400 flex items-center justify-center text-4xl mx-auto mb-4 shadow-lg';
+                icon.innerHTML = '<i class="fa-solid fa-trophy"></i>';
+                title.textContent = 'XUẤT SẮC! ĐÃ PHÁ ĐẢO BÃI MÌN!';
+                subtitle.textContent = 'Em đã hoàn thành trọn vẹn 6 thử thách giải phương trình chứa ẩn ở mẫu.';
+            } else {
+                icon.className = 'w-20 h-20 rounded-2xl bg-rose-500/20 border border-rose-400 text-rose-400 flex items-center justify-center text-4xl mx-auto mb-4 shadow-lg';
+                icon.innerHTML = '<i class="fa-solid fa-bomb"></i>';
+                title.textContent = 'HẾT MẠNG RỒI!';
+                subtitle.textContent = 'Đừng nản chí! Mỗi lần nổ mìn giúp em nhớ kỹ hơn bẫy ĐKXĐ trong phòng thi.';
+            }
+
+            document.getElementById('endScore').textContent = score;
+            document.getElementById('endLevels').textContent = `${levelsPassed}/${LEVELS.length}`;
+            document.getElementById('endExplosions').textContent = explosions;
+
+            if (explosions === 0) {
+                diag.innerHTML = '<strong class="text-emerald-400">🎯 Chẩn đoán kỹ năng:</strong> Tuyệt đối chính xác! Em không mắc bẫy nghiệm ngoại lai lần nào. Kỹ năng tìm ĐKXĐ rất vững vàng!';
+            } else if (explosions <= 2) {
+                diag.innerHTML = '<strong class="text-amber-400">🔍 Chẩn đoán kỹ năng:</strong> Em nắm được cách làm nhưng đôi lúc còn vội vàng khi chưa kiểm tra hết tất cả các mẫu thức khác 0. Hãy luôn cắm cờ trước khi đào!';
+            } else {
+                diag.innerHTML = '<strong class="text-rose-400">⚠️ Chẩn đoán kỹ năng:</strong> Em đang hay quên bước đặt ĐKXĐ hoặc nhầm dấu khi tìm nghiệm của mẫu. Mẹo: Cho từng mẫu thức = 0 để tìm hết các số bị cấm rồi mới giải tử số.';
+            }
+        }
+
+        function openHelpModal() {
+            document.getElementById('helpModal').classList.remove('hidden');
+        }
+        function closeHelpModal() {
+            document.getElementById('helpModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
